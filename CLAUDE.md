@@ -51,6 +51,11 @@ source is missing, stop and ask him for it.
 - Fund quarters 2026 (`SURFACE.quarters`, `sinceStart`): fund figures from the NAV workbook / the investor letter.
   `bench` = MSCI ACWI DKK, `benchUsd` = MSCI ACWI USD, from `data/acwi_quarters_2026.csv`. Each new quarter:
   re-download the MSCI data and rerun `tools/benchmarks_dkk.py --write` (add the quarter end to `Q_ENDS`).
+  A preliminary partial quarter can be shown with `endMonth` / `until` / `tick` / `note` on the last entry (first used
+  for Oct–Nov 2026: fund TWR from the Portfolio Performance XML, validated against the NAV workbook's Q3 close; after
+  fees = pro-rata management fee). Replace it with the final quarter at the quarterly update.
+- NAV workbook with the DKK hurdle: `Løbende performance/NAV_beregning_Surface_Capital_v2_5 (DKK benchmark).xlsx`
+  (`Benchmark!B` = MSCI ACWI DKK, column F = USD for comparison). Earlier versions use USD/EUR.
 - Track record headline (`OFFICIAL` in `tools/build_trackrecord_data.py`): from Rasmus's Portfolio
   Performance dashboard (631,73 % cum., 22,01 % p.a., IRR 19,81 %, max DD 29,65 %). If you change `OFFICIAL`,
   either regenerate with the XML or patch `js/trackrecord-data.js` the same way.
@@ -97,4 +102,7 @@ source is missing, stop and ask him for it.
    in the IRR workbook (the fee depends on the hurdle) → update `js/performance.js`, the static figures in
    `index.html`/`performance.html`, `OFFICIAL.acwi` (track record), Bilag 1 and the deck in one pass. S&P 500 Acc
    must also be in DKK (or dropped). The EUR-hedged series is already hedged to EUR ≈ DKK. Label the currency everywhere.
-4. In the deck (Google Slides, done by Rasmus): slide 7 should say "S&P 500 Acc (USD)" (not "MSCI S&P …") and "631 %" (not 630).
+4. Articles of association (`Vedtægter … 09-07-2026`, §2.2–2.3) name the index only as "MSCI All Country World Index"
+   (no currency or variant) and specify a High Water Mark for the performance fee. The site, deck and `tools/bilag1.py`
+   describe the fee without the HWM. Align the wording (and the articles at the next general meeting) with the adviser.
+5. In the deck (Google Slides, done by Rasmus): slide 7 should say "S&P 500 Acc (USD)" (not "MSCI S&P …") and "631 %" (not 630).

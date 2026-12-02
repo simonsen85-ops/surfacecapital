@@ -47,10 +47,11 @@ const SURFACE = {
     /* Delperiode: endMonth = sidste måned med data, until/tick = tekst i grafen.
        Kilde: Portfolio Performance-XML 30/11 (TWR, valideret mod NAV-workbookens Q3-ultimo);
        efter fees = 2/3 af kvartalets management fee. MSCI-niveauer 30/9–30/11. */
-    { label: 'Q4 2026 (okt.–nov.)', endMonth: 11, until: 'nov.', tick: 'Nov 2026',
+    { label: 'Okt.–nov. 2026 (foreløbig)', endMonth: 11, until: 'nov.', tick: 'Nov 2026',
+      note: 'Okt.–nov. 2026 er et foreløbigt, ikke revideret tal opgjort pr. 30. november 2026. Det erstattes af det endelige Q4-tal ved kvartalsopdateringen.',
       gross: 9.30, port: 9.13, bench: -0.48, benchUsd: -4.67 },
   ],
-  sinceStart: { asOf: 'Q4 2026 (okt.–nov.)', gross: 14.41, port: 13.39, bench: 16.42, benchUsd: 7.75 },
+  sinceStart: { asOf: 'Okt.–nov. 2026 (foreløbig)', gross: 14.41, port: 13.39, bench: 16.42, benchUsd: 7.75 },
 };
 const FUND_YEAR = 2026;
 /* Hvilke historiske serier fortsætter med fondens tal fra 2026 (serie-key -> felt i quarters). */
@@ -243,7 +244,8 @@ const FUND_MAP = { efter: 'port', foer: 'gross', msci: 'bench', msciusd: 'benchU
     if (Q.length > 1) {
       rows += `<tr class="sum"><td>Siden start</td><td class="num">${cell(fundSince('gross'))}</td><td class="num">${cell(fundSince('port'))}</td><td class="num">${cell(fundSince('bench'))}</td><td class="num">${cell(fundSince('benchUsd'))}</td></tr>`;
     }
-    wrap.innerHTML = `<table class="perf-table"><thead><tr><th>Periode</th><th class="num">Før fees</th><th class="num">Efter fees</th><th class="num">MSCI ACWI (DKK)</th><th class="num">MSCI ACWI (USD)</th></tr></thead><tbody>${rows}</tbody></table>`;
+    wrap.innerHTML = `<table class="perf-table"><thead><tr><th>Periode</th><th class="num">Før fees</th><th class="num">Efter fees</th><th class="num">MSCI ACWI (DKK)</th><th class="num">MSCI ACWI (USD)</th></tr></thead><tbody>${rows}</tbody></table>` +
+      (lastP.note ? `<p class="terms-meta">${lastP.note}</p>` : '');
   }
 
   function fill(sel, vals, selected) {
@@ -263,6 +265,7 @@ const FUND_MAP = { efter: 'port', foer: 'gross', msci: 'bench', msciusd: 'benchU
         txt += `Til venstre for den stiplede linje: forvalterens personlige portef\u00f8lje (2016\u2013${LAST_FULL}, pro forma fees). ` +
                `Til h\u00f8jre: Surface Capital A/S' faktiske afkast fra ${FUND_YEAR}. `;
     }
+    if (t === FUND_YEAR && lastP.note) txt += lastP.note + ' ';
     $('perfCredit').textContent = txt +
       `Afkast efter fees medmindre andet er angivet. Historisk afkast er ikke en p\u00e5lidelig indikator for fremtidigt afkast.`;
   }
