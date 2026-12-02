@@ -44,8 +44,13 @@ const SURFACE = {
     { label: 'Q1 2026', gross: -5.23, port: -5.48, bench: -1.29, benchUsd: -3.21 },
     { label: 'Q2 2026', gross: 8.61, port: 8.36, bench: 15.86, benchUsd: 14.93 },
     { label: 'Q3 2026', gross: 1.69, port: 1.44, bench: 2.28, benchUsd: 1.60 },
+    /* Delperiode: endMonth = sidste måned med data, until/tick = tekst i grafen.
+       Kilde: Portfolio Performance-XML 30/11 (TWR, valideret mod NAV-workbookens Q3-ultimo);
+       efter fees = 2/3 af kvartalets management fee. MSCI-niveauer 30/9–30/11. */
+    { label: 'Q4 2026 (okt.–nov.)', endMonth: 11, until: 'nov.', tick: 'Nov 2026',
+      gross: 9.30, port: 9.13, bench: -0.48, benchUsd: -4.67 },
   ],
-  sinceStart: { asOf: 'Q3 2026', gross: 4.68, port: 3.90, bench: 16.98, benchUsd: 13.03 },
+  sinceStart: { asOf: 'Q4 2026 (okt.–nov.)', gross: 14.41, port: 13.39, bench: 16.42, benchUsd: 7.75 },
 };
 const FUND_YEAR = 2026;
 /* Hvilke historiske serier fortsætter med fondens tal fra 2026 (serie-key -> felt i quarters). */
@@ -60,11 +65,15 @@ const FUND_MAP = { efter: 'port', foer: 'gross', msci: 'bench', msciusd: 'benchU
   const signed = (v, d) => (v >= 0 ? '+' : '\u2212') + Math.abs(v).toFixed(d).replace('.', ',');
   const LAST_FULL = YEARS[YEARS.length - 1];
   const Q = SURFACE.quarters.filter(q => q.port !== null && q.port !== undefined)
-    .map(q => Object.assign({ n: +(/Q(\d)/.exec(q.label) || [0, 4])[1] }, q));
+    .map(q => Object.assign({ n: q.endMonth ? q.endMonth / 3 : +(/Q(\d)/.exec(q.label) || [0, 4])[1] }, q));
   const HAS_FUND = Q.length > 0;
   const lastQ = HAS_FUND ? Q[Q.length - 1].label : '';
+  /* "t.o.m."-tekst og akse-label for seneste periode (understøtter delkvartaler). */
+  const lastP = HAS_FUND ? Q[Q.length - 1] : {};
+  const untilTxt = lastP.until || lastQ.split(' ')[0];
+  const endTxt = lastP.tick || lastQ;
   const ALL = HAS_FUND ? [...YEARS, FUND_YEAR] : YEARS.slice();
-  const yLabel = (y) => y === FUND_YEAR ? `${FUND_YEAR} (t.o.m. ${lastQ.split(' ')[0]})` : String(y);
+  const yLabel = (y) => y === FUND_YEAR ? `${FUND_YEAR} (t.o.m. ${untilTxt})` : String(y);
 
   /* Fondens "siden start" — officielle tal hvis de matcher seneste kvartal, ellers kædet. */
   function fundSince(k) {
@@ -117,7 +126,7 @@ const FUND_MAP = { efter: 'port', foer: 'gross', msci: 'bench', msciusd: 'benchU
     if (to === FUND_YEAR && from <= LAST_FULL && HAS_FUND) {
       html += `<div class="stat"><span class="stat-label">Heraf Surface Capital A/S</span>` +
               `<span class="stat-num">${signed(fundSince('port'), 2)} %</span>` +
-              `<span class="stat-sub">${FUND_YEAR} t.o.m. ${lastQ.split(' ')[0]}, efter fees · MSCI ACWI (DKK) ${signed(fundSince('bench'), 2)} %</span></div>`;
+              `<span class="stat-sub">${FUND_YEAR} t.o.m. ${untilTxt}, efter fees · MSCI ACWI (DKK) ${signed(fundSince('bench'), 2)} %</span></div>`;
     }
     $('perfStats').innerHTML = html || '<p class="terms-meta">Vælg mindst én serie ovenfor.</p>';
   }
@@ -154,14 +163,14 @@ const FUND_MAP = { efter: 'port', foer: 'gross', msci: 'bench', msciusd: 'benchU
     const ticks = [];
     if (from > LAST_FULL) {           // kun fonden: kvartalsakse
       ticks.push({ x: 0, t: `Ultimo ${LAST_FULL}` });
-      Q.forEach(q => ticks.push({ x: q.n / 4, t: q.label }));
+      Q.forEach(q => ticks.push({ x: q.n / 4, t: q.tick || q.label }));
     } else {
       const ev = fullYears > 8 ? 2 : 1;
       for (let k = 0; k <= fullYears; k++)
         if (k % ev === 0 || (k === fullYears && !partial)) ticks.push({ x: k, t: String(from - 1 + k) });
       if (partial) {
         while (ticks.length && X(xmax) - X(ticks[ticks.length - 1].x) < 50) ticks.pop();
-        ticks.push({ x: xmax, t: lastQ });
+        ticks.push({ x: xmax, t: endTxt });
       }
     }
     const xl = ticks.map(t => `<text x="${X(t.x).toFixed(1)}" y="${y1 + 30}">${t.t}</text>`).join('');
@@ -201,7 +210,7 @@ const FUND_MAP = { efter: 'port', foer: 'gross', msci: 'bench', msciusd: 'benchU
     const labels = ends.map(e =>
       `<text x="${(e.x - 8).toFixed(1)}" y="${(e.y - 8).toFixed(1)}" text-anchor="end" fill="${e.c}" font-family="Crimson Text, serif" font-size="15" font-weight="600">${e.v.toFixed(2).replace('.', ',')}</text>`).join('');
 
-    const span = from > LAST_FULL ? `${FUND_YEAR}` : `${from}\u2013${to === FUND_YEAR ? lastQ : to}`;
+    const span = from > LAST_FULL ? `${FUND_YEAR}` : `${from}\u2013${to === FUND_YEAR ? endTxt : to}`;
     $('perfChart').innerHTML = `<svg class="perf-chart" viewBox="0 0 1010 520" role="img" aria-label="Indekseret afkast ${span}">
       <defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FFBA00" stop-opacity="0.16"/><stop offset="100%" stop-color="#FFBA00" stop-opacity="0"/></linearGradient></defs>
       ${band}
@@ -247,9 +256,9 @@ const FUND_MAP = { efter: 'port', foer: 'gross', msci: 'bench', msciusd: 'benchU
     renderChart(f, t);
     let txt;
     if (f > LAST_FULL) {
-      txt = `Surface Capital A/S' faktiske afkast pr. kvartal, indekseret (ultimo ${LAST_FULL} = 100), t.o.m. ${lastQ}. `;
+      txt = `Surface Capital A/S' faktiske afkast pr. kvartal, indekseret (ultimo ${LAST_FULL} = 100), t.o.m. ${endTxt}. `;
     } else {
-      txt = `Indekseret forl\u00f8b (basis\u00e5r ${f - 1} = 100), ${f}\u2013${t === FUND_YEAR ? lastQ : t}. `;
+      txt = `Indekseret forl\u00f8b (basis\u00e5r ${f - 1} = 100), ${f}\u2013${t === FUND_YEAR ? endTxt : t}. `;
       if (t === FUND_YEAR)
         txt += `Til venstre for den stiplede linje: forvalterens personlige portef\u00f8lje (2016\u2013${LAST_FULL}, pro forma fees). ` +
                `Til h\u00f8jre: Surface Capital A/S' faktiske afkast fra ${FUND_YEAR}. `;
